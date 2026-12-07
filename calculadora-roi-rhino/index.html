@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de ROI Rhino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: coluna única de 760px, cabeçalho industrial, etapas em cartão, resultado em blocos de leitura rápida. */
+:root {
+  --bg: #f1f4ee;
+  --surface: #ffffff;
+  --surface-2: #e4eadf;
+  --fg: #13241b;
+  --muted: #55655b;
+  --line: #d2dacb;
+  --brand: #0d5c3b;
+  --accent: #f6c80e;
+  --accent-fg: #13241b;
+  --accent-soft: #fbf0bd;
+  --bad: #b3261e;
+  --bad-soft: #fbe4e1;
+  --good: #17703f;
+  --good-soft: #dcf0e3;
+  --head-bg: #0a3a27;
+  --head-fg: #f1f4ee;
+  --font-display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1912;
+    --surface: #12261b;
+    --surface-2: #1b3426;
+    --fg: #eef3ea;
+    --muted: #9fb3a6;
+    --line: #28412f;
+    --brand: #66d69f;
+    --accent: #f6c80e;
+    --accent-fg: #13241b;
+    --accent-soft: #33300d;
+    --bad: #ff8a80;
+    --bad-soft: #3d1f1d;
+    --good: #6fd09a;
+    --good-soft: #17301f;
+    --head-bg: #06150d;
+    --head-fg: #eef3ea;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1912;
+  --surface: #12261b;
+  --surface-2: #1b3426;
+  --fg: #eef3ea;
+  --muted: #9fb3a6;
+  --line: #28412f;
+  --brand: #66d69f;
+  --accent: #f6c80e;
+  --accent-fg: #13241b;
+  --accent-soft: #33300d;
+  --bad: #ff8a80;
+  --bad-soft: #3d1f1d;
+  --good: #6fd09a;
+  --good-soft: #17301f;
+  --head-bg: #06150d;
+  --head-fg: #eef3ea;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.05; margin: 0; text-wrap: balance; letter-spacing: 0.01em; }
+p { margin: 0; }
+.wrap { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* cabeçalho */
+.top { border-bottom: 4px solid var(--accent); background: var(--head-bg); color: var(--head-fg); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 14px; flex-wrap: wrap; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+.brand i { width: 14px; height: 14px; background: var(--accent); display: inline-block; clip-path: polygon(0 100%, 0 30%, 40% 0, 100% 0, 100% 100%); }
+.top small { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+
+main { padding-block: 28px 56px; display: grid; gap: 20px; }
+
+/* introdução */
+.intro h1 { font-size: clamp(2rem, 6.4vw, 3.1rem); }
+.intro p { color: var(--muted); margin-top: 10px; max-width: 60ch; }
+.intro-actions { margin-top: 14px; }
+
+/* etapas */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; padding: 0; margin: 0; }
+.steps li { border-top: 4px solid var(--line); padding-top: 8px; font-size: 0.82rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.steps li.on { border-color: var(--accent); color: var(--fg); }
+.steps li.done { border-color: var(--fg); color: var(--fg); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 22px; display: grid; gap: 22px; }
+.card h2 { font-size: 1.7rem; }
+.card .lead { color: var(--muted); margin-top: 6px; }
+.q { display: grid; gap: 8px; }
+.q > label, .q > .lab { font-weight: 600; }
+.q .hint { color: var(--muted); font-size: 0.9rem; }
+.qimg { font-family: var(--font-display); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brand); font-weight: 700; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.row > * { min-width: 0; }
+
+.field { display: flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 4px; background: var(--bg); overflow: hidden; }
+.field:focus-within { border-color: var(--brand); outline: 2px solid var(--brand); outline-offset: 1px; }
+.field.bad { border-color: var(--bad); }
+.field span { display: flex; align-items: center; padding: 0 12px; color: var(--muted); font-size: 0.9rem; background: var(--surface-2); white-space: nowrap; }
+.field input, .field select { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 1.05rem; padding: 12px; outline: none; font-variant-numeric: tabular-nums; }
+.field select { cursor: pointer; }
+textarea { width: 100%; min-height: 84px; border: 1.5px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); font: inherit; padding: 12px; resize: vertical; }
+textarea:focus { border-color: var(--brand); outline: 2px solid var(--brand); outline-offset: 1px; }
+.err { color: var(--bad); font-size: 0.88rem; min-height: 0; }
+
+.seg { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+.seg button { border: 1.5px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; padding: 10px 0; border-radius: 4px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.seg.bad button { border-color: var(--bad); }
+
+.seg.two { grid-template-columns: 1fr 1fr; max-width: 320px; }
+#fin-box > div { padding: 16px; border: 1px dashed var(--line); border-radius: 4px; display: grid; gap: 18px; }
+.adv { border: 1px dashed var(--line); border-radius: 4px; padding: 14px 16px; }
+.adv summary { cursor: pointer; font-weight: 600; }
+.adv .advgrid { display: grid; gap: 14px; margin-top: 14px; }
+
+.btn { font: inherit; font-weight: 600; font-size: 1rem; padding: 13px 22px; border-radius: 4px; border: 1.5px solid var(--fg); background: transparent; color: var(--fg); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn:focus-visible, .seg button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.nav { display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
+.nav .btn { flex: 1 1 140px; }
+.tiny { color: var(--muted); font-size: 0.86rem; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; font-weight: 600; }
+
+/* resultado */
+.loss { background: var(--bad-soft); border: 1px solid var(--bad); border-radius: 6px; padding: 24px 22px; display: grid; gap: 10px; }
+.loss .eyebrow { font-family: var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.9rem; font-weight: 700; color: var(--bad); }
+.loss .big { font-family: var(--font-display); font-weight: 700; font-size: clamp(2.6rem, 11vw, 4.6rem); line-height: 1; color: var(--bad); }
+.loss .big small { font-size: 0.38em; font-weight: 600; letter-spacing: 0.04em; }
+.loss .sub { display: flex; gap: 8px 28px; flex-wrap: wrap; }
+.loss .sub div { font-size: 0.95rem; }
+.loss .sub b { font-family: var(--font-display); font-size: 1.5rem; display: block; line-height: 1.1; color: var(--fg); }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0; }
+.kpi.hot { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.kpi .k { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; opacity: 0.85; }
+.kpi .v { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.7rem, 6vw, 2.5rem); line-height: 1.05; margin-top: 4px; overflow-wrap: anywhere; }
+.kpi .d { font-size: 0.82rem; opacity: 0.85; margin-top: 2px; }
+.blk { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 22px; display: grid; gap: 16px; }
+.blk h2 { font-size: 1.55rem; }
+.cmp { display: grid; gap: 18px; }
+.cmp .item { display: grid; gap: 6px; }
+.cmp .name { font-weight: 600; font-size: 0.95rem; }
+.bar { display: grid; grid-template-columns: 78px 1fr; gap: 10px; align-items: center; font-size: 0.85rem; }
+.bar .track { background: var(--surface-2); border-radius: 3px; height: 26px; position: relative; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 3px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-weight: 600; font-size: 0.82rem; white-space: nowrap; min-width: max-content; }
+.bar .fill.before { background: var(--bad); color: #fff; }
+.bar .fill.after { background: var(--good); color: #fff; }
+:root[data-theme="dark"] .bar .fill.before, :root[data-theme="dark"] .bar .fill.after { color: #101214; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bar .fill.before, :root:not([data-theme="light"]) .bar .fill.after { color: #101214; } }
+.lines { display: grid; gap: 0; }
+.line { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.line:last-child { border-bottom: 0; }
+.line .l { min-width: 0; }
+.line .l small { display: block; color: var(--muted); font-size: 0.82rem; }
+.line .r { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
+.line.total { border-top: 2px solid var(--fg); border-bottom: 0; margin-top: 4px; }
+.line.total .r { color: var(--good); font-size: 1.7rem; }
+.days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.days div { background: var(--surface-2); border-radius: 4px; padding: 14px; min-width: 0; }
+.days div.win { background: var(--good-soft); }
+.days b { font-family: var(--font-display); font-size: 2.3rem; line-height: 1; display: block; }
+.days div.win b { color: var(--good); }
+.days span { font-size: 0.82rem; color: var(--muted); }
+.note { background: var(--accent-soft); border-radius: 4px; padding: 12px 14px; font-size: 0.92rem; }
+.cta { background: var(--head-bg); color: var(--head-fg); border-radius: 6px; padding: 26px 22px; display: grid; gap: 14px; }
+.cta h2 { font-size: 1.9rem; }
+.cta p { opacity: 0.85; }
+.cta .acts { display: flex; gap: 12px; flex-wrap: wrap; }
+.cta .btn { border-color: var(--head-fg); color: var(--head-fg); }
+.cta .btn:hover { background: rgba(255,255,255,0.1); }
+.cta .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.copied { font-size: 0.9rem; min-height: 1.3em; }
+.foot { color: var(--muted); font-size: 0.82rem; display: grid; gap: 6px; }
+.foot ul { margin: 0; padding-left: 18px; }
+.res-actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+
+.scen { overflow-x: auto; }
+.scen table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.scen th, .scen td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+.scen th:first-child, .scen td:first-child { text-align: left; color: var(--muted); font-weight: 500; min-width: 108px; }
+.scen thead th { font-family: var(--font-display); font-size: 1.2rem; border-bottom: 2px solid var(--fg); vertical-align: bottom; }
+.scen thead th small { display: block; font-family: var(--font-body); font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+.scen td.mid, .scen th.mid { background: var(--accent-soft); }
+.scen td:first-child, .scen th:first-child { overflow-wrap: anywhere; }
+.scen tr.grp td { background: var(--surface-2); color: var(--fg); font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-align: left; }
+.scen tr.tot td { font-weight: 700; font-size: 1rem; color: var(--fg); border-top: 2px solid var(--fg); }
+.scen tr.tot td:first-child { color: var(--fg); }
+.scen tr.key td { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--fg); }
+.scen tr.key td:first-child { font-family: var(--font-body); font-size: 0.92rem; font-weight: 600; }
+@media (max-width: 560px) {
+  .scen table { table-layout: fixed; }
+  .scen th, .scen td { padding: 8px 4px; font-size: 0.78rem; }
+  .scen th:not(:first-child), .scen td:not(:first-child) { white-space: nowrap; }
+  .scen th:first-child, .scen td:first-child { width: 28%; min-width: 0; }
+  .scen thead th { font-size: 0.82rem; letter-spacing: -0.01em; }
+  .scen thead th small { font-size: 0.66rem; white-space: normal; }
+  .scen tr.tot td:not(:first-child) { font-size: 0.9rem; }
+  .scen tr.key td:not(:first-child) { font-size: 0.9rem; }
+}
+@media (max-width: 560px) {
+  .row { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: 1fr; }
+  .days { grid-template-columns: 1fr; }
+  .seg { grid-template-columns: repeat(6, 1fr); }
+  .card, .blk { padding: 18px; }
+  .bar { grid-template-columns: 64px 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar .fill { transition: width 0.6s ease; }
+}
+</style>
+<style>[hidden]{display:none!important} body{margin:0}</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><i aria-hidden="true"></i>Rhino Máquinas</div>
+    <small>Calculadora de ROI · Router CNC</small>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <section class="intro" id="intro">
+    <h1>Quanto a sua marcenaria deixa na mesa sem uma Router CNC?</h1>
+    <p>Responda sobre uma cozinha de 14 metros, a mesma que o formulário da Rhino usa como referência. Em cerca de 3 minutos você vê o que perde hoje em vendas, o que economiza com a máquina e em quantos meses o investimento volta.</p>
+    <div class="intro-actions"><button type="button" class="linkbtn" id="btn-example">Preencher com dados de exemplo</button> <span class="tiny">(para demonstração, não são dados do cliente)</span></div>
+  </section>
+
+  <ol class="steps" id="steps" aria-label="Etapas"></ol>
+
+  <form class="card" id="form" novalidate>
+    <!-- Etapa 1 -->
+    <section data-step="0">
+      <div style="display:grid;gap:22px">
+        <div>
+          <h2>Entendendo a sua produção</h2>
+          <p class="lead">Pense em uma cozinha de 14 metros. Seja sincero, não existe certo ou errado.</p>
+        </div>
+        <div class="q">
+          <label for="chapas">Quantas <b>chapas</b> você gastaria, mais ou menos, para construir essa cozinha de 14 metros?</label>
+          <div class="field" data-f="chapas"><input id="chapas" inputmode="decimal" autocomplete="off" placeholder="Ex.: 22"><span>chapas</span></div>
+          <div class="err" data-e="chapas"></div>
+        </div>
+        <div class="q">
+          <label for="diasCorte">Quantos <b>dias</b> você gasta <b>apenas para cortar</b> essa cozinha?</label>
+          <p class="hint">Os ripados e orgânicos estão inclusos. Somente o corte.</p>
+          <div class="field" data-f="diasCorte"><input id="diasCorte" inputmode="decimal" autocomplete="off" placeholder="Ex.: 3"><span>dias</span></div>
+          <div class="err" data-e="diasCorte"></div>
+        </div>
+        <div class="q">
+          <label for="diasUsin">Quantos <b>dias</b> são gastos para fazer os rasgos para iluminação, rebaixos, furações de canecos de dobradiças, recortes, encaixes, 45° e os orgânicos dessa mesma cozinha?</label>
+          <p class="hint">Lembre que já está tudo cortado. Agora são as usinagens feitas na bancada do marceneiro: serras, tupias etc.</p>
+          <div class="field" data-f="diasUsin"><input id="diasUsin" inputmode="decimal" autocomplete="off" placeholder="Ex.: 4"><span>dias</span></div>
+          <div class="err" data-e="diasUsin"></div>
+        </div>
+        <div class="q">
+          <label for="diasMont">Quantos <b>dias</b> você gasta apenas para <b>pré-montar</b> essa mesma cozinha?</label>
+          <p class="hint">Fixar os ripados no painel, fechar as curvas do balcão, montar gavetas, balcões, aéreos, portas, frentes de gavetas, ferragens, puxadores e iluminação.</p>
+          <div class="field" data-f="diasMont"><input id="diasMont" inputmode="decimal" autocomplete="off" placeholder="Ex.: 5"><span>dias</span></div>
+          <div class="err" data-e="diasMont"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Etapa 2 -->
+    <section data-step="1" hidden>
+      <div style="display:grid;gap:22px">
+        <div>
+          <h2>Equipe, terceirização e preço</h2>
+          <p class="lead">Ainda sobre a mesma cozinha de 14 metros.</p>
+        </div>
+        <div class="q">
+          <div class="lab">Até aqui você precisou cortar, laminar, fazer todas as usinagens e pré-montar. Quantas <b>pessoas</b> foram necessárias e quanto <b>dinheiro</b> elas custam por mês?</div>
+          <p class="hint">Não esqueça das horas extras. Informe o custo mensal somado de todas.</p>
+          <div class="row">
+            <div class="q">
+              <label for="pessoas">Pessoas</label>
+              <div class="field" data-f="pessoas"><input id="pessoas" inputmode="decimal" autocomplete="off" placeholder="Ex.: 4"><span>pessoas</span></div>
+              <div class="err" data-e="pessoas"></div>
+            </div>
+            <div class="q">
+              <label for="custoEquipe">Custo mensal total</label>
+              <div class="field" data-f="custoEquipe"><span>R$</span><input id="custoEquipe" inputmode="decimal" autocomplete="off" placeholder="Ex.: 16000"></div>
+              <div class="err" data-e="custoEquipe"></div>
+            </div>
+          </div>
+        </div>
+        <div class="q">
+          <label for="terc">Você gasta com <b>terceirização</b>? Se sim, qual valor <b>mensal</b>? <span class="tiny">(opcional)</span></label>
+          <p class="hint">Serviços de corte, usinagem ou outros feitos fora da sua marcenaria. Deixe em branco se não terceiriza.</p>
+          <div class="field" data-f="terc"><span>R$</span><input id="terc" inputmode="decimal" autocomplete="off" placeholder="Ex.: 5000"></div>
+          <div class="err" data-e="terc"></div>
+        </div>
+        <div class="q">
+          <label for="preco">Quanto você <b>cobraria</b> para fazer e entregar a cozinha?</label>
+          <div class="field" data-f="preco"><span>R$</span><input id="preco" inputmode="decimal" autocomplete="off" placeholder="Ex.: 38000"></div>
+          <div class="err" data-e="preco"></div>
+        </div>
+        <div class="q">
+          <div class="lab" id="lab-nf">A cada dez orçamentos, quantos você <b>NÃO</b> fecha por conta do prazo que o cliente pede?</div>
+          <div class="seg" id="seg" role="group" aria-labelledby="lab-nf"></div>
+          <div class="err" data-e="naoFecha"></div>
+        </div>
+        <div class="q">
+          <label for="sobra">Pensando na cozinha, após pagar todos os custos de matéria-prima, mão de obra, deslocamentos e despesas, <b>quanto sobra</b>?</label>
+          <div class="field" data-f="sobra"><span>R$</span><input id="sobra" inputmode="decimal" autocomplete="off" placeholder="Ex.: 9000"></div>
+          <div class="err" data-e="sobra"></div>
+        </div>
+        <div class="q">
+          <label for="desejo">Por último, o que você gostaria que fosse diferente na sua empresa? <span class="tiny">(opcional)</span></label>
+          <textarea id="desejo" placeholder="Fale sobre o que quiser."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Etapa 3 -->
+    <section data-step="2" hidden>
+      <div style="display:grid;gap:22px">
+        <div>
+          <h2>A Router CNC que você está avaliando</h2>
+          <p class="lead">Informe o equipamento. Os valores de premissas podem ser ajustados.</p>
+        </div>
+        <div class="q" id="modelo-box" hidden>
+          <label for="modelo">Modelo Rhino</label>
+          <div class="field"><select id="modelo"></select></div>
+        </div>
+        <div class="row">
+          <div class="q">
+            <label for="invest">Valor do investimento</label>
+            <div class="field" data-f="invest"><span>R$</span><input id="invest" inputmode="decimal" autocomplete="off" placeholder="Ex.: 250000"></div>
+            <div class="err" data-e="invest"></div>
+          </div>
+          <div class="q">
+            <label for="capacidade">Capacidade produtiva da máquina</label>
+            <div class="field" data-f="capacidade"><input id="capacidade" inputmode="decimal" autocomplete="off" placeholder="Ex.: 30"><span>chapas/dia</span></div>
+            <div class="err" data-e="capacidade"></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="q">
+            <label for="precoChapa">Valor da chapa de MDF</label>
+            <div class="field" data-f="precoChapa"><span>R$</span><input id="precoChapa" inputmode="decimal" autocomplete="off" value="500"></div>
+            <div class="hint">Padrão de R$ 500,00. Edite se precisar.</div>
+            <div class="err" data-e="precoChapa"></div>
+          </div>
+        </div>
+        <div class="q">
+          <div class="lab" id="lab-fin">Você vai financiar ou parcelar a compra da máquina?</div>
+          <div class="seg two" id="segFin" role="group" aria-labelledby="lab-fin">
+            <button type="button" data-v="sim" aria-pressed="false">Sim</button>
+            <button type="button" data-v="nao" aria-pressed="false">Não</button>
+          </div>
+          <div class="err" data-e="fin"></div>
+        </div>
+        <div id="fin-box" hidden>
+          <div>
+            <div class="q">
+              <label for="entrada">Valor de entrada</label>
+              <div class="field" data-f="entrada"><span>R$</span><input id="entrada" inputmode="decimal" autocomplete="off" placeholder="Ex.: 50000"></div>
+              <div class="err" data-e="entrada"></div>
+            </div>
+            <div class="row">
+              <div class="q">
+                <label for="parcela">Valor da parcela</label>
+                <div class="field" data-f="parcela"><span>R$</span><input id="parcela" inputmode="decimal" autocomplete="off" placeholder="Ex.: 6000"></div>
+                <div class="err" data-e="parcela"></div>
+              </div>
+              <div class="q">
+                <label for="nParc">Quantidade de parcelas</label>
+                <div class="field" data-f="nParc"><input id="nParc" inputmode="numeric" autocomplete="off" placeholder="Ex.: 36"><span>parcelas</span></div>
+                <div class="err" data-e="nParc"></div>
+              </div>
+            </div>
+            <p class="hint">O ROI e o payback passam a considerar a entrada e as parcelas, que são descontadas do ganho mensal.</p>
+          </div>
+        </div>
+        <details class="adv">
+          <summary>Premissas de cálculo (editáveis)</summary>
+          <div class="advgrid">
+            <div class="row">
+              <div class="q"><label for="diasUteis">Dias úteis por mês</label>
+                <div class="field"><input id="diasUteis" inputmode="decimal" value="22"><span>dias</span></div>
+                <div class="hint">Base para calcular quantos projetos cabem em um mês.</div></div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <div class="nav">
+      <button type="button" class="btn" id="btn-back" hidden>Voltar</button>
+      <button type="submit" class="btn primary" id="btn-next">Continuar</button>
+    </div>
+  </form>
+
+  <section id="result" hidden></section>
+</main>
+
+<script>
+/* ------------------------------------------------------------------
+   CONFIGURAÇÃO — edite aqui para evoluir a ferramenta sem mexer na lógica
+   ------------------------------------------------------------------ */
+var CONFIG = {
+  // Número do WhatsApp do consultor, só dígitos com DDI. Ex.: "5551999999999".
+  // Vazio: o botão abre o WhatsApp para escolher o contato.
+  whatsapp: "",
+  // Modelos Rhino. Cada item: { nome: "Modelo", preco: 250000, capacidade: 30 }
+  // capacidade = chapas por dia. Vazio: o vendedor informa preço e capacidade.
+  modelos: [],
+  // Valores padrão das premissas
+  padroes: { precoChapa: 500 }
+};
+
+var EXEMPLO = {
+  chapas: 22, diasCorte: 3, diasUsin: 3, diasMont: 1, pessoas: 4, custoEquipe: 16000,
+  terc: 5000, preco: 38000, naoFecha: 3, sobra: 9000, invest: 250000, capacidade: 30,
+  precoChapa: 500, entrada: 50000, parcela: 6000, nParc: 36
+};
+
+/* ------------------------------------------------------------------ utilidades */
+var $ = function (id) { return document.getElementById(id); };
+var BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+var NUM1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+function brl(v) { return BRL.format(Math.round(v)); }
+function n1(v) { return NUM1.format(v); }
+function parseBR(s) {
+  if (s === null || s === undefined) return NaN;
+  s = String(s).trim().replace(/[R$\s]/g, "");
+  if (s === "") return NaN;
+  if (s.indexOf(",") > -1) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  return Number(s);
+}
+function val(id) { return parseBR($(id).value); }
+
+/* ------------------------------------------------------------------ estado e etapas */
+var STEPS = ["Produção", "Equipe e preço", "Equipamento"];
+var step = 0;
+var naoFecha = null;
+var finSel = null; // true = financia, false = à vista, null = sem resposta
+var lastR = null;
+
+var REQ = [
+  ["chapas", "diasCorte", "diasUsin", "diasMont"],
+  ["pessoas", "custoEquipe", "preco", "sobra", "naoFecha"],
+  ["invest", "capacidade", "precoChapa", "fin"]
+];
+
+function renderSteps() {
+  var h = "";
+  for (var i = 0; i < STEPS.length; i++) {
+    var c = i === step ? "on" : (i < step ? "done" : "");
+    h += '<li class="' + c + '"' + (i === step ? ' aria-current="step"' : "") + ">" + (i + 1) + ". " + STEPS[i] + "</li>";
+  }
+  $("steps").innerHTML = h;
+}
+function showStep(n) {
+  step = n;
+  var secs = document.querySelectorAll("[data-step]");
+  for (var i = 0; i < secs.length; i++) secs[i].hidden = Number(secs[i].getAttribute("data-step")) !== n;
+  $("btn-back").hidden = n === 0;
+  $("btn-next").textContent = n === STEPS.length - 1 ? "Calcular meu ROI" : "Continuar";
+  renderSteps();
+  window.scrollTo(0, 0);
+}
+function setErr(key, msg) {
+  var e = document.querySelector('[data-e="' + key + '"]');
+  if (e) e.textContent = msg || "";
+  var f = document.querySelector('[data-f="' + key + '"]');
+  if (f) f.classList.toggle("bad", !!msg);
+  if (key === "naoFecha") $("seg").classList.toggle("bad", !!msg);
+  if (key === "fin") $("segFin").classList.toggle("bad", !!msg);
+}
+function validate(n) {
+  var ok = true, first = null;
+  REQ[n].forEach(function (k) {
+    var msg = "";
+    if (k === "naoFecha") {
+      if (naoFecha === null) msg = "Escolha um número de 0 a 10.";
+    } else if (k === "fin") {
+      if (finSel === null) msg = "Escolha Sim ou Não.";
+    } else {
+      var v = val(k);
+      if (isNaN(v)) msg = "Preencha este campo com um número.";
+      else if (v < 0) msg = "Use um valor maior ou igual a zero.";
+      else if ((k === "chapas" || k === "diasCorte" || k === "diasUsin" || k === "capacidade" || k === "invest" || k === "pessoas" || k === "preco") && v <= 0) msg = "Use um valor maior que zero.";
+    }
+    setErr(k, msg);
+    if (msg) { ok = false; if (!first) first = k; }
+  });
+  if (n === 1) {
+    // terceirização é opcional: vazio vale zero, mas se preenchido precisa ser um número válido
+    var raw = $("terc").value.trim(), tv = val("terc"), tmsg = "";
+    if (raw !== "" && (isNaN(tv) || tv < 0)) tmsg = "Use um valor em reais maior ou igual a zero, ou deixe em branco.";
+    setErr("terc", tmsg);
+    if (tmsg) { ok = false; if (!first) first = "terc"; }
+  }
+  if (n === 2 && finSel === true) {
+    ["entrada", "parcela", "nParc"].forEach(function (k) {
+      var v = val(k), msg = "";
+      if (isNaN(v)) msg = "Preencha este campo com um número.";
+      else if (v < 0) msg = "Use um valor maior ou igual a zero.";
+      else if (k === "parcela" && v <= 0) msg = "Use um valor maior que zero.";
+      else if (k === "nParc" && (v < 1 || v !== Math.floor(v) || v > 120)) msg = "Informe um número inteiro de 1 a 120.";
+      setErr(k, msg);
+      if (msg) { ok = false; if (!first) first = k; }
+    });
+  }
+  if (!ok && first) {
+    var el = first === "naoFecha" ? $("seg").querySelector("button") : (first === "fin" ? $("segFin").querySelector("button") : $(first));
+    if (el) el.focus();
+  }
+  return ok;
+}
+
+/* escala 0-10 */
+(function () {
+  var h = "";
+  for (var i = 0; i <= 10; i++) h += '<button type="button" data-v="' + i + '" aria-pressed="false">' + i + "</button>";
+  $("seg").innerHTML = h;
+  $("seg").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b) return;
+    setNaoFecha(Number(b.getAttribute("data-v")));
+  });
+})();
+function setNaoFecha(v) {
+  naoFecha = v;
+  var bs = $("seg").querySelectorAll("button");
+  for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(Number(bs[i].getAttribute("data-v")) === v));
+  setErr("naoFecha", "");
+}
+
+function setFin(v) {
+  finSel = v;
+  var bs = $("segFin").querySelectorAll("button");
+  for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(v !== null && ((bs[i].getAttribute("data-v") === "sim") === v)));
+  $("fin-box").hidden = v !== true;
+  setErr("fin", "");
+  if (v !== true) ["entrada", "parcela", "nParc"].forEach(function (k) { setErr(k, ""); });
+}
+$("segFin").addEventListener("click", function (ev) {
+  var b = ev.target.closest("button");
+  if (!b) return;
+  setFin(b.getAttribute("data-v") === "sim");
+});
+
+/* modelos (opcional) */
+(function () {
+  if (!CONFIG.modelos.length) return;
+  $("modelo-box").hidden = false;
+  var h = '<option value="">Outro equipamento (informar abaixo)</option>';
+  CONFIG.modelos.forEach(function (m, i) { h += '<option value="' + i + '">' + m.nome + "</option>"; });
+  $("modelo").innerHTML = h;
+  $("modelo").addEventListener("change", function () {
+    var m = CONFIG.modelos[this.value];
+    if (m) { $("invest").value = String(m.preco); $("capacidade").value = String(m.capacidade); }
+  });
+})();
+
+/* ------------------------------------------------------------------ cálculo */
+function calcular(d) {
+  var r = {};
+  r.d = d;
+
+  // 1. produtividade por projeto
+  r.diasCorteUsin = d.diasCorte + d.diasUsin;
+  r.diasAntes = r.diasCorteUsin + d.diasMont;
+  r.diasCNC = d.chapas <= d.capacidade ? 1 : Math.ceil(d.chapas / d.capacidade); // corte + usinagem com a máquina
+  r.capacidadeInsuficiente = d.chapas > d.capacidade;
+  r.diasDepois = r.diasCNC + d.diasMont; // a pré-montagem continua manual
+  r.diasEcon = Math.max(0, r.diasAntes - r.diasDepois);
+
+  // 2. capacidade mensal (projetos inteiros em dias úteis)
+  r.projAntes = Math.floor(d.diasUteis / r.diasAntes);
+  r.projDepois = Math.floor(d.diasUteis / r.diasDepois);
+  r.projAdic = Math.max(0, r.projDepois - r.projAntes);
+
+  // referência: faturamento que a capacidade atual não alcança (não entra no ROI)
+  r.vendasAdicMes = r.projAdic * d.preco;
+  r.vendasAdicAno = r.vendasAdicMes * 12;
+  r.vendasAdic5 = r.vendasAdicMes * 60;
+
+  // 3. lucro incremental: só os projetos adicionais x lucro por projeto
+  r.lucroIncremental = r.projAdic * d.sobra;
+
+  // 4. economia operacional: só a terceirização eliminada (equipe permanece)
+  r.econTerc = d.terc;
+  r.custoOpAntes = d.custoEquipe + d.terc;
+  r.custoOpDepois = d.custoEquipe;
+
+  // 5. ganho financeiro
+  r.ganhoMes = r.lucroIncremental + r.econTerc;
+  r.ganhoAno = r.ganhoMes * 12;
+  r.ganho5 = r.ganhoMes * 60;
+  r.payback = r.ganhoMes > 0 ? d.invest / r.ganhoMes : null;
+  r.roi12 = (r.ganhoAno - d.invest) / d.invest * 100;
+  r.roi5 = (r.ganho5 - d.invest) / d.invest * 100;
+
+  // comparativo
+  r.lucroProjAntes = r.projAntes * d.sobra;
+  r.lucroProjDepois = r.projDepois * d.sobra;
+  r.custoMaterial = d.chapas * d.precoChapa;
+
+  // cenários: a máquina ocupa só uma parte dos dias úteis disponíveis
+  function cen(nome, occ) {
+    var pd = Math.floor(d.diasUteis * occ / r.diasDepois + 1e-9);
+    var adic = Math.max(0, pd - r.projAntes);
+    var luc = adic * d.sobra;
+    var g = luc + d.terc;
+    var c = {
+      nome: nome, occ: occ, projDepois: pd, projAdic: adic, vendasMes: adic * d.preco, lucroInc: luc, econTerc: d.terc,
+      ganhoMes: g, ganhoAno: g * 12, ganho5: g * 60,
+      payback: g > 0 ? d.invest / g : null,
+      roi12: (g * 12 - d.invest) / d.invest * 100,
+      roi5: (g * 60 - d.invest) / d.invest * 100
+    };
+    if (d.fin) {
+      // com financiamento: a parcela sai do ganho mensal enquanto durar; depois o ganho é integral
+      var n = d.nParc, liq = g - d.parcela, m1 = Math.min(12, n);
+      c.liq = liq;
+      c.totalParc = d.parcela * n;
+      c.invTotal = d.entrada + c.totalParc;
+      c.ganho12liq = liq * m1 + g * (12 - m1);
+      var desemb12 = d.entrada + d.parcela * m1;
+      c.roi12 = (g * 12 - desemb12) / desemb12 * 100;
+      if (liq > 0 && liq * n - d.entrada >= 0) c.payback = d.entrada / liq;
+      else if (g > 0) c.payback = n + (d.entrada - liq * n) / g;
+      else c.payback = null;
+    }
+    return c;
+  }
+  r.cen = [cen("Pessimista", 0.6), cen("Realista", 0.8), cen("Ótimo", 1)];
+  r.vendasAdicMes = r.cen[1].vendasMes; r.vendasAdicAno = r.vendasAdicMes * 12; r.vendasAdic5 = r.vendasAdicMes * 60; // faixa de destaque: cenário realista
+  return r;
+}
+
+function lerDados() {
+  var d = {};
+  ["chapas", "diasCorte", "diasUsin", "diasMont", "pessoas", "custoEquipe", "terc", "preco", "sobra", "invest", "capacidade", "precoChapa", "diasUteis"].forEach(function (k) {
+    d[k] = val(k);
+  });
+  d.naoFecha = naoFecha;
+  d.fin = finSel === true;
+  if (d.fin) { d.entrada = val("entrada"); d.parcela = val("parcela"); d.nParc = Math.round(val("nParc")); }
+  d.desejo = $("desejo").value.trim();
+  // terceirização é opcional; premissas inválidas voltam ao padrão
+  if (isNaN(d.terc) || d.terc < 0) d.terc = 0;
+  if (isNaN(d.diasUteis) || d.diasUteis <= 0) d.diasUteis = 22;
+  return d;
+}
+
+/* ------------------------------------------------------------------ resultado */
+function barPair(titulo, antes, depois, fmt) {
+  var max = Math.max(antes, depois, 0.0001);
+  var pa = Math.max(6, antes / max * 100), pd = Math.max(6, depois / max * 100);
+  return '<div class="item"><div class="name">' + titulo + "</div>" +
+    '<div class="bar"><span>Antes</span><div class="track"><div class="fill before num" style="width:' + pa + '%">' + fmt(antes) + "</div></div></div>" +
+    '<div class="bar"><span>Com Rhino</span><div class="track"><div class="fill after num" style="width:' + pd + '%">' + fmt(depois) + "</div></div></div></div>";
+}
+function fDias(v) { return n1(v) + " dias"; }
+
+function resumoTexto(r) {
+  var d = r.d;
+  var t = [];
+  t.push("Cálculo de ROI – Rhino Máquinas");
+  t.push("");
+  t.push("Tempo por projeto: " + n1(r.diasAntes) + " dias hoje → " + n1(r.diasDepois) + " dias com a Router CNC (corte e usinagem em " + n1(r.diasCNC) + " dia(s); pré-montagem de " + n1(d.diasMont) + " dia(s) continua manual)");
+  t.push("Capacidade hoje: " + r.projAntes + " projetos por mês (" + n1(d.diasUteis) + " dias úteis)");
+  r.cen.forEach(function (c) {
+    t.push(c.nome + " (" + Math.round(c.occ * 100) + "% dos dias): " + c.projDepois + " projetos/mês (" + c.projAdic + " adicionais) · lucro incremental " + brl(c.lucroInc) + " + terceirização " + brl(c.econTerc) + " = " + brl(c.ganhoMes) + "/mês" + (d.fin ? " (líquido da parcela: " + brl(c.liq) + "/mês nos primeiros " + d.nParc + " meses, depois " + brl(c.ganhoMes) + "/mês)" : " · " + brl(c.ganhoAno) + "/ano") + " · ROI 12 meses " + n1(c.roi12) + "% · payback " + (c.payback === null ? "não se aplica" : (c.payback === 0 ? "imediato" : n1(c.payback) + " meses")));
+  });
+  t.push(d.fin ? "Financiamento: entrada de " + brl(d.entrada) + " + " + d.nParc + " parcelas de " + brl(d.parcela) + " (total " + brl(d.entrada + d.parcela * d.nParc) + ")" : "Investimento: " + brl(d.invest));
+  t.push("Orçamentos não fechados por prazo, segundo o cliente: " + d.naoFecha + " em cada 10");
+  if (d.desejo) { t.push(""); t.push("O que o cliente quer mudar: " + d.desejo); }
+  t.push("");
+  t.push("Estimativa baseada nas respostas do cliente e em premissas ajustáveis.");
+  return t.join("\n");
+}
+
+function renderResultado(r) {
+  var d = r.d;
+  var h = "";
+
+  h += '<div style="display:grid;gap:20px">';
+
+  // perda em destaque
+  h += '<div class="loss"><div class="eyebrow">O custo de continuar como hoje</div>' +
+    '<div class="big num">' + brl(r.vendasAdicMes) + " <small>por mês que você deixa de vender</small></div>" +
+    '<div class="sub"><div><b class="num">' + brl(r.vendasAdicAno) + "</b>por ano</div></div>" +
+    '<p class="tiny" style="color:var(--fg)">No cenário realista, faturamento de ' + r.cen[1].projAdic + " projeto(s) a mais por mês que a sua capacidade atual não alcança (" + r.projAntes + " hoje contra " + r.cen[1].projDepois + " com a máquina, a " + brl(d.preco) + " cada). Você também diz perder " + d.naoFecha + " em cada 10 orçamentos por causa do prazo.</p></div>";
+
+  // cenários lado a lado
+  function th(c, i) { return '<th' + (i === 1 ? ' class="mid"' : "") + ">" + c.nome + "<small>" + Math.round(c.occ * 100) + "% dos dias</small></th>"; }
+  function tr(label, fn, cls) {
+    var x = '<tr' + (cls ? ' class="' + cls + '"' : "") + "><td>" + label + "</td>";
+    r.cen.forEach(function (c, i) { x += "<td" + (i === 1 ? ' class="mid"' : "") + ">" + fn(c) + "</td>"; });
+    return x + "</tr>";
+  }
+  function brn(v) { return Math.round(v).toLocaleString("pt-BR"); }
+  function grp(t) { return '<tr class="grp"><td colspan="4">' + t + "</td></tr>"; }
+  h += '<div class="blk"><h2>Três cenários de ocupação da máquina</h2>' +
+    '<p class="tiny">Hoje a oficina faz ' + r.projAntes + " projeto(s) por mês. Cada cenário considera quantos dos " + n1(d.diasUteis) + " dias úteis a Router CNC fica produzindo. Valores em reais (R$).</p>" +
+    '<div class="scen"><table><thead><tr><th></th>' + r.cen.map(th).join("") + "</tr></thead><tbody>" +
+    grp("Produtividade") +
+    tr("Dias por projeto hoje", function () { return fDias(r.diasAntes); }) +
+    tr("Dias por projeto com a máquina", function () { return fDias(r.diasDepois); }) +
+    tr("Dias economizados", function () { return fDias(r.diasEcon); }) +
+    tr("Projetos por mês hoje", function () { return r.projAntes; }) +
+    tr("Projetos por mês com a máquina", function (c) { return c.projDepois; }) +
+    tr("Projetos adicionais", function (c) { return c.projAdic; }) +
+    grp("Vendas que você deixa de fazer") +
+    tr("Faturamento por mês", function (c) { return brn(c.vendasMes); }) +
+    tr("Faturamento por ano", function (c) { return brn(c.vendasMes * 12); }) +
+    grp("Lucro e custos") +
+    tr("Lucro mensal dos projetos hoje", function () { return brn(r.lucroProjAntes); }) +
+    tr("Lucro mensal dos projetos com a máquina", function (c) { return brn(c.projDepois * d.sobra); }) +
+    tr("Custo mensal hoje (equipe + terceirização)", function () { return brn(r.custoOpAntes); }) +
+    tr("Custo mensal com a máquina (equipe)", function () { return brn(r.custoOpDepois); }) +
+    grp("Ganho financeiro") +
+    tr("Lucro incremental", function (c) { return brn(c.lucroInc); }) +
+    tr("Economia com terceirização", function (c) { return brn(c.econTerc); }) +
+    (d.fin
+      ? tr("Ganho bruto por mês", function (c) { return brn(c.ganhoMes); }, "tot") +
+        tr("(−) Parcela do financiamento", function () { return "−" + brn(d.parcela); }) +
+        tr("Ganho líquido por mês, nos primeiros " + d.nParc + " meses", function (c) { return brn(c.liq); }, "tot") +
+        tr("Ganho por mês depois de " + d.nParc + " meses", function (c) { return brn(c.ganhoMes); }) +
+        tr("Ganho líquido nos primeiros 12 meses", function (c) { return brn(c.ganho12liq); })
+      : tr("Ganho por mês", function (c) { return brn(c.ganhoMes); }, "tot") +
+        tr("Ganho por ano", function (c) { return brn(c.ganhoAno); })) +
+    grp("Retorno do investimento") +
+    (d.fin
+      ? tr("Entrada", function () { return brn(d.entrada); }) +
+        tr("Parcelas (" + d.nParc + " × " + brn(d.parcela) + ")", function (c) { return brn(c.totalParc); }) +
+        tr("Investimento total", function (c) { return brn(c.invTotal); })
+      : tr("Investimento", function () { return brn(d.invest); })) +
+    tr("ROI em 12 meses", function (c) { return n1(c.roi12) + "%"; }) +
+    tr("Payback", function (c) { return c.payback === null ? "—" : (c.payback === 0 ? "Imediato" : n1(c.payback) + " meses"); }, "key") +
+    "</tbody></table></div>" +
+    '<p class="tiny">' + (d.fin ? "Entrada de " + brl(d.entrada) + " e " + d.nParc + " parcelas de " + brl(d.parcela) + "." : "Investimento na Router CNC: " + brl(d.invest) + ".") + "</p></div>";
+
+  // a conta do financiamento, escrita por extenso
+  if (d.fin) {
+    var neg = r.cen.filter(function (c) { return c.liq < 0; });
+    h += '<div class="blk"><h2>A conta com a parcela</h2>' +
+      '<p class="tiny">A parcela de ' + brl(d.parcela) + ' sai do ganho mensal durante ' + d.nParc + ' meses. Depois da última parcela, o ganho é integral.</p><div class="lines">' +
+      r.cen.map(function (c) {
+        return '<div class="line"><div class="l">' + c.nome + '<small>' + brl(c.lucroInc) + " de lucro incremental + " + brl(c.econTerc) + " de terceirização = " + brl(c.ganhoMes) + " − " + brl(d.parcela) + " de parcela = ganho líquido por mês</small></div><div class=\"r num\">" + brl(c.liq) + "</div></div>";
+      }).join("") + "</div>" +
+      '<div class="note">No cenário realista, você ganha ' + brl(r.cen[1].liq) + " a mais por mês nos primeiros " + d.nParc + " meses. A partir do mês " + (d.nParc + 1) + ", sem parcela, o ganho passa a ser integral: " + brl(r.cen[1].ganhoMes) + " por mês.</div>" +
+      (neg.length ? '<div class="note">' + neg.map(function (c) { return c.nome; }).join(" e ") + ": a parcela é maior que o ganho mensal, então o ganho é negativo enquanto as parcelas durarem.</div>" : "") +
+      "</div>";
+  }
+
+  if (r.cen[2].payback === null) {
+    h += '<div class="note">Com as respostas informadas a máquina não gera projetos adicionais nem economia de terceirização. Revise os dias de corte, usinagem e montagem e a capacidade da máquina.</div>';
+  }
+
+  // comparativo
+  h += '<div class="blk"><h2>Antes da Rhino × Com a Rhino (cenário otimista)</h2><div class="cmp">' +
+    barPair("Dias de produção por projeto (corte, usinagem e montagem)", r.diasAntes, r.diasDepois, fDias) +
+    barPair("Projetos por mês (" + n1(d.diasUteis) + " dias úteis)", r.projAntes, r.cen[2].projDepois, function (v) { return v + " projetos"; }) +
+    barPair("Lucro mensal dos projetos", r.lucroProjAntes, r.cen[2].projDepois * d.sobra, brl) +
+    barPair("Custo mensal com equipe e terceirização", r.custoOpAntes, r.custoOpDepois, brl) +
+    "</div></div>";
+
+  // ganho de produtividade
+  h += '<div class="blk"><h2>Ganho de produtividade</h2>' +
+    '<div class="days"><div><b class="num">' + n1(r.diasAntes) + '</b><span>dias por projeto hoje</span></div>' +
+    '<div><b class="num">' + n1(r.diasDepois) + '</b><span>dias por projeto com a Router CNC</span></div>' +
+    '<div class="win"><b class="num">' + n1(r.diasEcon) + '</b><span>dias economizados por projeto</span></div></div>' +
+    (r.capacidadeInsuficiente
+      ? '<div class="note">A máquina informada faz ' + n1(d.capacidade) + " chapas por dia e a cozinha usa " + n1(d.chapas) + ", então corte e usinagem levam " + r.diasCNC + " dias.</div>"
+      : '<div class="note">Corte e usinagem passam de ' + n1(r.diasCorteUsin) + " dias para 1 dia: a máquina comporta as " + n1(d.chapas) + " chapas da cozinha (capacidade de " + n1(d.capacidade) + " chapas por dia).</div>") +
+    '<div class="note">A pré-montagem continua manual e mantém ' + n1(d.diasMont) + " dia(s) por projeto. Com " + n1(d.diasUteis) + " dias úteis, cabem " + r.projAntes + " projeto(s) por mês hoje; com a máquina, de " + r.cen[0].projDepois + " a " + r.cen[2].projDepois + " conforme o cenário.</div>" +
+    "</div>";
+
+  // CTA
+  h += '<div class="cta"><h2>No cenário realista, cada mês sem a máquina deixa de gerar ' + brl(r.cen[1].ganhoMes) + " de lucro e economia.</h2>" +
+    "<p>Fale com um consultor da Rhino e receba uma proposta com base nestes números.</p>" +
+    '<div class="acts"><a class="btn primary" id="btn-wa" href="#" target="_blank" rel="noopener">Falar com um consultor</a>' +
+    '<button type="button" class="btn" id="btn-copy">Copiar resumo do cálculo</button></div>' +
+    '<div class="copied" id="copied" role="status"></div></div>';
+
+  h += '<div class="res-actions"><button type="button" class="btn" id="btn-edit">Editar respostas</button><button type="button" class="btn" id="btn-restart">Refazer o cálculo</button></div>';
+
+  h += '<div class="foot"><b>Como a estimativa é feita</b><ul>' +
+    "<li>A capacidade mensal é o número de projetos inteiros que cabem em " + n1(d.diasUteis) + " dias úteis, antes e depois da máquina, repetindo o mesmo projeto como referência.</li>" +
+    "<li>Cenários: o ótimo usa 100% dos dias úteis com a máquina produzindo, o realista 80% e o pessimista 60%. A capacidade de hoje não muda entre eles.</li>" +
+    "<li>O ROI usa o lucro dos projetos adicionais, não o faturamento. O faturamento é só referência.</li>" +
+    "<li>A economia operacional considera apenas a terceirização eliminada. O custo da equipe permanece depois da compra e não entra como economia.</li>" +
+    (d.fin
+      ? "<li>Ganho bruto = lucro incremental + economia com terceirização. Com financiamento, a parcela é descontada do ganho enquanto durar. O payback é o mês em que o ganho acumulado, já líquido das parcelas, cobre a entrada. O ROI em 12 meses é (ganho bruto de 12 meses − entrada − parcelas pagas nesses 12 meses) ÷ (entrada + parcelas pagas nesses 12 meses).</li>"
+      : "<li>Ganho mensal = lucro incremental + economia com terceirização. Payback = investimento ÷ ganho mensal de cada cenário.</li>") +
+    "<li>Resultado estimado a partir das respostas do cliente. Não é garantia de resultado.</li></ul></div>";
+
+  h += "</div>";
+  $("result").innerHTML = h;
+
+  var msg = resumoTexto(r);
+  var base = CONFIG.whatsapp ? "https://wa.me/" + CONFIG.whatsapp : "https://wa.me/";
+  $("btn-wa").href = base + "?text=" + encodeURIComponent("Olá! Fiz o cálculo de ROI da Router CNC e gostaria de uma proposta.\n\n" + msg);
+  $("btn-copy").addEventListener("click", function () { copiar(msg); });
+  $("btn-edit").addEventListener("click", function () { mostrarForm(2); });
+  $("btn-restart").addEventListener("click", reiniciar);
+}
+
+function copiar(texto) {
+  var out = $("copied");
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = texto; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    out.textContent = ok ? "Resumo copiado." : "Não foi possível copiar. Selecione e copie manualmente.";
+  }
+  try {
+    navigator.clipboard.writeText(texto).then(function () { out.textContent = "Resumo copiado."; }, fallback);
+  } catch (e) { fallback(); }
+}
+
+/* ------------------------------------------------------------------ navegação */
+function mostrarForm(n) {
+  $("result").hidden = true;
+  $("form").hidden = false;
+  $("steps").hidden = false;
+  $("intro").hidden = false;
+  showStep(n);
+}
+function mostrarResultado() {
+  var d = lerDados();
+  lastR = calcular(d);
+  renderResultado(lastR);
+  $("form").hidden = true;
+  $("steps").hidden = true;
+  $("intro").hidden = true;
+  $("result").hidden = false;
+  window.scrollTo(0, 0);
+}
+function reiniciar() {
+  document.getElementById("form").reset();
+  naoFecha = null;
+  var bs = $("seg").querySelectorAll("button");
+  for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", "false");
+  $("precoChapa").value = String(CONFIG.padroes.precoChapa);
+  $("diasUteis").value = "22";
+  setFin(null);
+  document.querySelectorAll("[data-e]").forEach(function (e) { e.textContent = ""; });
+  document.querySelectorAll(".bad").forEach(function (e) { e.classList.remove("bad"); });
+  mostrarForm(0);
+}
+
+$("form").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  if (!validate(step)) return;
+  if (step < STEPS.length - 1) showStep(step + 1);
+  else mostrarResultado();
+});
+$("btn-back").addEventListener("click", function () { if (step > 0) showStep(step - 1); });
+$("btn-example").addEventListener("click", function () {
+  Object.keys(EXEMPLO).forEach(function (k) {
+    if (k === "naoFecha") setNaoFecha(EXEMPLO[k]);
+    else if ($(k)) $(k).value = String(EXEMPLO[k]);
+  });
+  setFin(true);
+  $("desejo").value = "Entregar mais rápido sem aumentar a equipe.";
+  mostrarResultado();
+});
+document.addEventListener("input", function (ev) {
+  var f = ev.target.closest && ev.target.closest(".field");
+  if (f) {
+    f.classList.remove("bad");
+    var e = f.parentNode.querySelector(".err");
+    if (e) e.textContent = "";
+  }
+});
+
+renderSteps();
+showStep(0);
+</script>
+
+</body>
+</html>

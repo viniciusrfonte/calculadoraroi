@@ -1,0 +1,17 @@
+CALCULADORA DE ROI - RHINO MÁQUINAS
+
+Como colocar no ar
+1. Envie o arquivo index.html para o servidor do site (por exemplo, para uma pasta chamada "roi" ou "calculadora").
+2. Acesse o endereço da pasta, como https://www.seusite.com.br/roi/
+Não precisa instalar nada: é uma página única (HTML, CSS e JavaScript no mesmo arquivo).
+Em WordPress, pode enviar a pasta por FTP ou pelo gerenciador de arquivos da hospedagem, ou usar um bloco "HTML personalizado" com o conteúdo do arquivo.
+
+Observações
+- A página carrega a fonte Barlow do Google Fonts. Sem internet, ela usa uma fonte padrão do aparelho.
+- Os dados digitados ficam só no navegador de quem usa. Nada é enviado nem salvo em servidor.
+
+Como personalizar (início do bloco <script>, em CONFIG)
+- whatsapp: número do consultor, só dígitos com DDI. Exemplo: "5551999999999".
+- modelos: lista de máquinas com preço e capacidade (chapas por dia). Exemplo:
+    modelos: [ { nome: "RMC 3000 Plus", preco: 250000, capacidade: 30 } ]
+- As cores ficam no início do <style>, em :root (--brand, --accent, --head-bg).
